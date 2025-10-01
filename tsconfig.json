@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    // Target modern JavaScript so that async/await and Promises are available.
+    "target": "ESNext",
+    // Use CommonJS modules so Playwright can import the compiled files.
+    "module": "commonjs",
+    // Include ECMAScript standard library and DOM definitions.
+    "lib": ["ES2015", "DOM"],
+    // Include Node types so `process.env` and other Node globals are defined.
+    "types": ["node"],
+    // Resolve modules using Node.js resolution algorithm.
+    "moduleResolution": "node",
+    // Emit declarations for completeness (not strictly necessary for tests).
+    "declaration": false
+  },
+  // Include all TypeScript files in this project.
+  "include": ["**/*.ts"]
+}
