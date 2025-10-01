@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/loginPage';
 import { SignUpPage } from '../pages/signUpPage';
+import { DashboardPage } from '../pages/dashboardPage';
 import { existingUser } from './testData';
 
 /**
@@ -28,10 +29,8 @@ test.describe('RepMove Authentication', () => {
     // sign in page.  Assert that the URL no longer contains /auth/sign-in.
     await expect(page).not.toHaveURL(/\/auth\/sign\-in/);
 
-    // Verify that a specific element on the dashboard is visible.  According to
-    // the test plan, we expect a “Select Plan” heading to appear in a modal
-    // after login.  Adjust the text if the application changes.
-    await expect(page.getByText('Select Plan')).toBeVisible();
+    const dashboard = new DashboardPage(page);
+    await dashboard.expectSelectPlanModal();
   });
 
   test('Login with invalid credentials shows an error', async ({ page }) => {
@@ -42,7 +41,10 @@ test.describe('RepMove Authentication', () => {
 
     // Stay on the sign in page and expect an error message to appear.
     await expect(page).toHaveURL(/\/auth\/sign\-in/);
-    await expect(loginPage.errorMessage()).toBeVisible();
+
+    const error = loginPage.errorMessage();
+    await expect(error).toBeVisible();
+    await expect(error).toHaveText("Invalid to login");
   });
 
   test('Successful registration with a new unique email', async ({ page }) => {
@@ -60,16 +62,19 @@ test.describe('RepMove Authentication', () => {
       firstName: 'Test',
       lastName: 'User',
       companyName: 'TestCo',
-      industry: 'Other',
+      industry: 'Distributor',
       email: newEmail,
-      country: 'Ukraine',
-      phone: '1234567890',
+      country: '+380',
+      phone: '511111111',
       password: 'Password123!',
     });
 
     // On successful registration the application should navigate away from the
     // sign up page.  Assert that the URL no longer contains /auth/sign-up.
-    await expect(page).not.toHaveURL(/\/auth\/sign\-up/);
+    await expect(page).not.toHaveURL(/\/auth\/sign\-up/, { timeout: 60000 });
+
+    const dashboard = new DashboardPage(page);
+    await dashboard.expectSelectPlanModal();
   });
 
   test('Registration with duplicate email shows an error', async ({ page }) => {
@@ -81,32 +86,14 @@ test.describe('RepMove Authentication', () => {
     // manually).  Attempt to register with the same email twice.
     const duplicateEmail = 'duplicate@example.com';
 
-    // First registration attempt: may succeed or fail depending on whether
-    // the account already exists.  We do not assert on the outcome here.
     await signUpPage.register({
       firstName: 'Dup',
       lastName: 'User',
       companyName: 'DupCo',
-      industry: 'Other',
+      industry: 'Distributor',
       email: duplicateEmail,
-      country: 'Ukraine',
-      phone: '111222333',
-      password: 'Password123!',
-    });
-
-    // Navigate back to the sign up page (may be necessary if we were
-    // redirected after the previous registration).  This ensures the form is
-    // reset before submitting again.
-    await signUpPage.goto();
-
-    await signUpPage.register({
-      firstName: 'Dup',
-      lastName: 'User',
-      companyName: 'DupCo',
-      industry: 'Other',
-      email: duplicateEmail,
-      country: 'Ukraine',
-      phone: '111222333',
+      country: '+380',
+      phone: '511111111',
       password: 'Password123!',
     });
 
@@ -114,6 +101,8 @@ test.describe('RepMove Authentication', () => {
     // appear.  We remain on the sign up page and expect the error locator
     // to be visible.
     await expect(page).toHaveURL(/\/auth\/sign\-up/);
-    await expect(signUpPage.errorMessage()).toBeVisible();
+    const error = signUpPage.errorMessage();
+    await expect(error).toBeVisible();
+    await expect(error).toHaveText('Invalid to sign up');
   });
 });

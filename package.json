@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "description": "Automation tests for RepMove login and registration flows using Playwright",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "debug": "npx playwright test --debug",
+    "debug:auth": "npx playwright test tests/auth.spec.ts --debug --grep \"Successful registration with a new unique email\""
   },
   "devDependencies": {
-    "@playwright/test": "^1.39.0"
-    , "@types/node": "^20.0.0"
+    "@playwright/test": "^1.39.0",
+    "@types/node": "^20.0.0"
   }
 }

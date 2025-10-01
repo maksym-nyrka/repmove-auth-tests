@@ -9,7 +9,7 @@ export default defineConfig({
     // Staging URL of the RepMove application.  Override this by setting
     // the BASE_URL environment variable when running tests.
     baseURL: process.env.BASE_URL || 'http://dev-repmove-enterprise.web.app',
-    headless: true,
+    headless: false,
     viewport: { width: 1280, height: 720 },
     ignoreHTTPSErrors: true,
   },

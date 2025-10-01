@@ -24,22 +24,23 @@ export class LoginPage {
    * Fill the email input on the sign in form.
    */
   async enterEmail(email: string): Promise<void> {
-    await this.page.getByPlaceholder('Email').fill(email);
+    const emailField = this.page.locator('input[type="email"]');
+    await emailField.fill(email);
   }
 
   /**
    * Fill the password input on the sign in form.
    */
   async enterPassword(password: string): Promise<void> {
-    await this.page.getByPlaceholder('Password').fill(password);
+    const passwordField = this.page.locator('input[type="password"]');
+    await passwordField.fill(password);
   }
 
   /**
    * Click the primary sign in button.
    */
   async clickSignIn(): Promise<void> {
-    // Use case‑insensitive regex to locate the Sign In button by its accessible name.
-    await this.page.getByRole('button', { name: /sign in/i }).click();
+    await this.page.getByRole('button', { name: 'Sign In', exact: true }).click();
   }
 
   /**
@@ -57,7 +58,7 @@ export class LoginPage {
    * navigate to the registration screen.
    */
   async goToSignUp(): Promise<void> {
-    await this.page.getByRole('link', { name: /sign up now/i }).click();
+    await this.page.getByRole('button', { name: 'Sign Up Now' }).click();
   }
 
   /**
@@ -66,6 +67,6 @@ export class LoginPage {
    * The selector may need adjustment if the application’s wording changes.
    */
   errorMessage(): Locator {
-    return this.page.locator('text=/invalid|error|required/i');
+    return this.page.getByRole('alert');
   }
 }
