@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/loginPage';
-import { SignUpPage } from '../pages/signUpPage';
+import { SignUpDetails, SignUpPage } from '../pages/signUpPage';
 import { DashboardPage } from '../pages/dashboardPage';
 import { existingUser } from './testData';
 
@@ -13,21 +13,38 @@ import { existingUser } from './testData';
  * update the page object classes accordingly.
  */
 
+const signUpDefaults: SignUpDetails = {
+  firstName: 'Test',
+  lastName: 'User',
+  companyName: 'TestCo',
+  industry: 'Distributor',
+  email: 'test@example.com',
+  country: '+380',
+  phone: '511111111',
+  password: 'Password123!',
+};
+
+const buildSignUpDetails = (overrides: Partial<SignUpDetails> = {}): SignUpDetails => ({
+  ...signUpDefaults,
+  ...overrides,
+});
+
+const createUniqueEmail = (prefix = 'testuser'): string => {
+  const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return `${prefix}-${uniqueSuffix}@example.com`;
+};
+
 test.describe('RepMove Authentication', () => {
   test('Successful login with valid credentials', async ({ page }) => {
     const loginPage = new LoginPage(page);
     await loginPage.goto();
 
-    // Use credentials from the test data file by default.  Environment variables
-    // can still override these values if provided (useful for CI or local runs).
-    const email = process.env.VALID_EMAIL || existingUser.email;
-    const password = process.env.VALID_PASSWORD || existingUser.password;
+    // Use credentials from the test data file.
+    const { email, password } = existingUser;
 
     await loginPage.login(email, password);
 
-    // After a successful login the application should redirect away from the
-    // sign in page.  Assert that the URL no longer contains /auth/sign-in.
-    await expect(page).not.toHaveURL(/\/auth\/sign\-in/);
+    await loginPage.expectNotOnSignInPage();
 
     const dashboard = new DashboardPage(page);
     await dashboard.expectSelectPlanModal();
@@ -39,12 +56,9 @@ test.describe('RepMove Authentication', () => {
 
     await loginPage.login('invalid@example.com', 'wrongpassword');
 
-    // Stay on the sign in page and expect an error message to appear.
-    await expect(page).toHaveURL(/\/auth\/sign\-in/);
+    await loginPage.expectOnSignInPage();
 
-    const error = loginPage.errorMessage();
-    await expect(error).toBeVisible();
-    await expect(error).toHaveText("Invalid to login");
+    await loginPage.expectErrorMessage('Invalid to login');
   });
 
   test('Successful registration with a new unique email', async ({ page }) => {
@@ -55,23 +69,10 @@ test.describe('RepMove Authentication', () => {
     const signUpPage = new SignUpPage(page);
 
     // Generate a unique email address for each test run to avoid collisions.
-    const timestamp = Date.now();
-    const newEmail = `testuser${timestamp}@example.com`;
+    const signUpData = buildSignUpDetails({ email: createUniqueEmail() });
+    await signUpPage.register(signUpData);
 
-    await signUpPage.register({
-      firstName: 'Test',
-      lastName: 'User',
-      companyName: 'TestCo',
-      industry: 'Distributor',
-      email: newEmail,
-      country: '+380',
-      phone: '511111111',
-      password: 'Password123!',
-    });
-
-    // On successful registration the application should navigate away from the
-    // sign up page.  Assert that the URL no longer contains /auth/sign-up.
-    await expect(page).not.toHaveURL(/\/auth\/sign\-up/, { timeout: 60000 });
+    await signUpPage.expectNotOnSignUpPage({ timeout: 60000 });
 
     const dashboard = new DashboardPage(page);
     await dashboard.expectSelectPlanModal();
@@ -86,23 +87,16 @@ test.describe('RepMove Authentication', () => {
     // manually).  Attempt to register with the same email twice.
     const duplicateEmail = 'duplicate@example.com';
 
-    await signUpPage.register({
+    const duplicateData = buildSignUpDetails({
       firstName: 'Dup',
       lastName: 'User',
       companyName: 'DupCo',
-      industry: 'Distributor',
       email: duplicateEmail,
-      country: '+380',
-      phone: '511111111',
-      password: 'Password123!',
     });
 
-    // A duplicate account should not be created and an error message should
-    // appear.  We remain on the sign up page and expect the error locator
-    // to be visible.
-    await expect(page).toHaveURL(/\/auth\/sign\-up/);
-    const error = signUpPage.errorMessage();
-    await expect(error).toBeVisible();
-    await expect(error).toHaveText('Invalid to sign up');
+    await signUpPage.register(duplicateData);
+
+    await signUpPage.expectOnSignUpPage();
+    await signUpPage.expectErrorMessage('Invalid to sign up');
   });
 });

@@ -1,4 +1,5 @@
-import {Page, Locator} from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
+import { BasePage } from './basePage';
 
 /**
  * Encapsulates the registration page of the RepMove application.  This class
@@ -7,98 +8,97 @@ import {Page, Locator} from '@playwright/test';
  * observed in the staging environment.  If the UI changes these locators
  * may need to be updated.
  */
-export class SignUpPage {
-    private page: Page;
+export interface SignUpDetails {
+  firstName: string;
+  lastName: string;
+  companyName: string;
+  industry: string;
+  email: string;
+  country: string;
+  phone: string;
+  password: string;
+}
 
-    constructor(page: Page) {
-        this.page = page;
-    }
+export class SignUpPage extends BasePage {
+  constructor(page: Page) {
+    super(page);
+  }
 
-    /**
-     * Navigate directly to the sign up page.  Respects the configured baseURL.
-     */
-    async goto(): Promise<void> {
-        await this.page.goto('/auth/sign-up');
-    }
+  private get firstNameInput(): Locator {
+    return this.appInput('First Name');
+  }
 
-    /**
-     * Populate the registration form and submit it.  The `data` object should
-     * contain values for all visible inputs.  For dropdowns (industry, country)
-     * the value is selected by label when possible.  If a dropdown does not
-     * support selection via label the first option will be chosen.
-     */
-    async register(data: {
-        firstName: string;
-        lastName: string;
-        companyName: string;
-        industry: string;
-        email: string;
-        country: string;
-        phone: string;
-        password: string;
-    }): Promise<void> {
-        const {
-            firstName,
-            lastName,
-            companyName,
-            industry,
-            email,
-            country,
-            phone,
-            password,
-        } = data;
+  private get lastNameInput(): Locator {
+    return this.appInput('Last Name');
+  }
 
-        // Select the input relative to the visible "First Name" placeholder block
-        const firstNameInput = this.page.locator('app-input', {hasText: /\bFirst Name\b/i}).locator('input[type="text"]');
-        await firstNameInput.fill(firstName);
-        // Select the input relative to the visible "Last Name" block
-        const lastNameInput = this.page.locator('app-input', {hasText: /\bLast Name\b/i}).locator('input[type="text"]');
-        await lastNameInput.fill(lastName);
+  private get companyNameInput(): Locator {
+    return this.appInput('Company Name');
+  }
 
-        // Select the input relative to the visible "Company Name" block
-        const companyNameInput = this.page.locator('app-input', {hasText: /\bCompany Name\b/i}).locator('input[type="text"]');
-        await companyNameInput.fill(companyName);
+  private get emailInput(): Locator {
+    return this.appInput('Email');
+  }
 
-        // Select the industry from a dropdown (combobox).
-        const industrySelector = this.page.locator('div').filter({ hasText: /^Industry$/ }).nth(2)
-        await industrySelector.click();
+  private get phoneInput(): Locator {
+    return this.appInput('Phone');
+  }
 
-        await this.page.getByRole('option', { name: industry }).click();
+  private get passwordInput(): Locator {
+    return this.appInput('Password');
+  }
 
-        // Select the input relative to the visible "Email" block
-        const emailInput = this.page.locator('app-input', { hasText: /\bEmail\b/i }).locator('input[type="text"][type="email"], input[type="email"]');
-        await emailInput.fill(email);
+  private get industryTrigger(): Locator {
+    return this.page.locator('div').filter({ hasText: /^Industry$/ }).nth(2);
+  }
 
-        // Select country
-        await this.page.locator('div.ng-value-container', { hasText: /\bCountry\b/i }).click();
-        await this.page.locator('span.__code', { hasText: country }).click();
+  private get countryTrigger(): Locator {
+    return this.page.locator('div.ng-value-container', { hasText: /\bCountry\b/i });
+  }
 
-        // Select the input relative to the visible "Phone" block
-        const phoneInput = this.page.locator('app-input', { hasText: /\bPhone\b/i }).locator('input[type="text"]');
-        await phoneInput.fill(phone);
+  async goto(): Promise<void> {
+    await this.page.goto('/auth/sign-up');
+  }
 
-        // Select the input relative to the visible "Password" block
-        const passwordInput = this.page.locator('app-input', { hasText: /\bPassword\b/i }).locator('input[type="password"]');
-        await passwordInput.fill(password);
+  async register(details: SignUpDetails): Promise<void> {
+    const { firstName, lastName, companyName, industry, email, country, phone, password } = details;
 
-        // Submit the registration form by clicking the Sign Up button.
-        await this.page.getByRole('button', { name: 'Sign Up', exact: true }).click();
-    }
+    await this.firstNameInput.fill(firstName);
+    await this.lastNameInput.fill(lastName);
+    await this.companyNameInput.fill(companyName);
 
-    /**
-     * Click the link that navigates back to the sign in page.  Useful for
-     * toggling between forms in tests.
-     */
-    async goToSignIn(): Promise<void> {
-        await this.page.getByRole('link', {name: /sign in/i}).click();
-    }
+    await this.industryTrigger.click();
+    await this.page.getByRole('option', { name: industry }).click();
 
-    /**
-     * Attempt to locate an error message on the sign up form.  Uses
-     * broad text matching to capture common registration errors such as
-     * duplicate accounts or validation failures.
-     */
-    errorMessage(): Locator {
-        return this.page.getByRole('alert');
-    }
+    await this.emailInput.fill(email);
+
+    await this.countryTrigger.click();
+    await this.page.locator('span.__code', { hasText: country }).click();
+
+    await this.phoneInput.fill(phone);
+    await this.passwordInput.fill(password);
+
+    await this.clickButton('Sign Up');
+  }
+
+  /**
+   * Assert the sign up form shows the expected error message.
+   */
+  async expectErrorMessage(expectedText: string): Promise<void> {
+    await this.expectAlertMessage(expectedText);
+  }
+
+  /**
+   * Assert that the user is still on the sign up route.
+   */
+  async expectOnSignUpPage(options?: { timeout?: number }): Promise<void> {
+    await this.expectUrlMatches(/\/auth\/sign\-up/, options);
+  }
+
+  /**
+   * Assert that the user has navigated away from the sign up route.
+   */
+  async expectNotOnSignUpPage(options?: { timeout?: number }): Promise<void> {
+    await this.expectUrlDoesNotMatch(/\/auth\/sign\-up/, options);
+  }
 }

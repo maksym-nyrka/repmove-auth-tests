@@ -1,4 +1,5 @@
-import { Page, Locator } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
+import { BasePage } from './basePage';
 
 /**
  * Encapsulates the login page of the RepMove application.
@@ -6,11 +7,17 @@ import { Page, Locator } from '@playwright/test';
  * organised and resilient to UI changes.  Consumers of this class should
  * navigate to the sign‑in route before instantiating or using it.
  */
-export class LoginPage {
-  private page: Page;
-
+export class LoginPage extends BasePage {
   constructor(page: Page) {
-    this.page = page;
+    super(page);
+  }
+
+  private get emailField(): Locator {
+    return this.page.locator('input[type="email"]');
+  }
+
+  private get passwordField(): Locator {
+    return this.page.locator('input[type="password"]');
   }
 
   /**
@@ -22,25 +29,23 @@ export class LoginPage {
 
   /**
    * Fill the email input on the sign in form.
-   */
+  */
   async enterEmail(email: string): Promise<void> {
-    const emailField = this.page.locator('input[type="email"]');
-    await emailField.fill(email);
+    await this.emailField.fill(email);
   }
 
   /**
    * Fill the password input on the sign in form.
-   */
+  */
   async enterPassword(password: string): Promise<void> {
-    const passwordField = this.page.locator('input[type="password"]');
-    await passwordField.fill(password);
+    await this.passwordField.fill(password);
   }
 
   /**
    * Click the primary sign in button.
-   */
+  */
   async clickSignIn(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await this.clickButton('Sign In');
   }
 
   /**
@@ -56,17 +61,29 @@ export class LoginPage {
   /**
    * Click the “Sign Up Now” link beneath the login form.  This will
    * navigate to the registration screen.
-   */
+  */
   async goToSignUp(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Sign Up Now' }).click();
+    await this.clickButton('Sign Up Now');
   }
 
   /**
-   * Attempt to locate an error message on the login form.  This uses a
-   * broad selector that matches common keywords (invalid, error, required).
-   * The selector may need adjustment if the application’s wording changes.
+   * Assert the login form shows the expected error message.
    */
-  errorMessage(): Locator {
-    return this.page.getByRole('alert');
+  async expectErrorMessage(expectedText: string): Promise<void> {
+    await this.expectAlertMessage(expectedText);
+  }
+
+  /**
+   * Assert that the user is still on the sign in route.
+   */
+  async expectOnSignInPage(options?: { timeout?: number }): Promise<void> {
+    await this.expectUrlMatches(/\/auth\/sign\-in/, options);
+  }
+
+  /**
+   * Assert that the user has navigated away from the sign in route.
+   */
+  async expectNotOnSignInPage(options?: { timeout?: number }): Promise<void> {
+    await this.expectUrlDoesNotMatch(/\/auth\/sign\-in/, options);
   }
 }

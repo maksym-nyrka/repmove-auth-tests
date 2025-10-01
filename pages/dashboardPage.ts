@@ -1,15 +1,14 @@
-import { Page, expect, Locator } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
+import { BasePage } from './basePage';
 
 /**
  * Encapsulates common interactions and assertions for the RepMove dashboard.
  * The dashboard is displayed after successful authentication and contains the
  * onboarding modal prompting the user to select a plan.
  */
-export class DashboardPage {
-  private readonly page: Page;
-
+export class DashboardPage extends BasePage {
   constructor(page: Page) {
-    this.page = page;
+    super(page);
   }
 
   /**

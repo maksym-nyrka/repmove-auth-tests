@@ -21,26 +21,11 @@ The default base URL for the application under test is defined in `playwright.co
 
 ## Running the tests
 
-To run all tests in headless mode:
+To run all tests:
 
 ```bash
 npx playwright test
 ```
-
-### Providing valid credentials
-
-One of the test cases validates a successful login using an existing account.  By default the suite reads credentials from `tests/testData.ts`, which exports an `existingUser` object containing an email and password.  This file currently contains the user `some@example.com` with password `Password123!`.  If you wish to supply different credentials at runtime (for example when running in CI or with your own test account), you can set the following environment variables to override the values from the file:
-
-* `VALID_EMAIL` — a registered user’s email address
-* `VALID_PASSWORD` — the corresponding password
-
-These variables can be provided inline when invoking the test runner.  For example:
-
-```bash
-VALID_EMAIL=youruser@example.com VALID_PASSWORD=YourSecretPassword npx playwright test
-```
-
-If these variables are not set, the suite will fall back to the credentials defined in `testData.ts`.
 
 ## Project structure
 
@@ -51,7 +36,7 @@ If these variables are not set, the suite will fall back to the credentials defi
 
 The tests cover:
 
-* **Successful login** with valid credentials (requires environment variables).
+* **Successful login** with valid credentials (credentials stored in `tests/testData.ts`).
 * **Successful registration** using a unique email address.
 * **Invalid login** with incorrect credentials.
 * **Duplicate registration** using an email that already exists.
