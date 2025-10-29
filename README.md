@@ -12,7 +12,7 @@ This repository contains Playwright tests for the login and registration flows o
 Clone this repository and install the dependencies:
 
 ```bash
-npm install
+npm ci # or: npm install
 # Install browsers required by Playwright (chromium, firefox, webkit)
 npx playwright install
 ```
@@ -25,6 +25,12 @@ To run all tests:
 
 ```bash
 npx playwright test
+```
+
+Run against a different base URL:
+
+```bash
+BASE_URL="https://your-env.example.com" npx playwright test
 ```
 
 ## Project structure
