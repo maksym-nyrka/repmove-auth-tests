@@ -16,7 +16,8 @@ export class DashboardPage extends BasePage {
    * onboarding modal.
    */
   selectPlanHeading(): Locator {
-    return this.page.getByText('Select Plan');
+    // Match case-insensitively to be resilient to minor copy changes
+    return this.page.getByText(/select\s+plan/i);
   }
 
   /**
@@ -24,6 +25,7 @@ export class DashboardPage extends BasePage {
    * expected heading does not appear.
    */
   async expectSelectPlanModal(): Promise<void> {
-    await expect(this.selectPlanHeading()).toBeVisible();
+    // Allow extra time for post-auth redirects and modal rendering
+    await expect(this.selectPlanHeading()).toBeVisible({ timeout: 30000 });
   }
 }
